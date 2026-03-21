@@ -1,0 +1,93 @@
+"""Pure BFE formula functions — no I/O, no ORM.
+
+All values are Decimal for exact decimal arithmetic.
+Rounding rules follow the BFE PDF specification:
+  - fleet target and MCO2: round to 3 decimal places
+  - excess: floor to 2 decimal places (ROUND_DOWN)
+
+Source: CO2-Verordnung Anhang 4a / BFE Berechnungsbeispiele 2026.
+"""
+
+from decimal import Decimal, ROUND_DOWN
+
+from co2_engine.params import YearParams
+
+
+def floor_2dp(value: Decimal) -> Decimal:
+    """Floor to 2 decimal places (BFE sanction rounding rule: abrunden)."""
+    return value.quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+
+
+def calc_individual_target(weight: int, params: YearParams) -> Decimal:
+    """BFE per-vehicle CO2 target.
+
+    target = base_target + z_below * (weight - mt2)
+
+    PW uses z_below (the single slope). Result is not rounded — callers
+    may round if needed, but for excess calculation unrounded is correct.
+    """
+    return params.base_target + params.z_below * (Decimal(weight) - params.mt2)
+
+
+def calc_fleet_target(avg_weight: Decimal, params: YearParams) -> Decimal:
+    """Step A — fleet CO2 target, rounded to 3 decimal places.
+
+    z = z_above if avg_weight > mt2 else z_below
+    target = round(base_target + z * (avg_weight - mt2), 3)
+    """
+    z = params.z_above if avg_weight > params.mt2 else params.z_below
+    raw = params.base_target + z * (avg_weight - params.mt2)
+    return raw.quantize(Decimal("0.001"))
+
+
+def calc_zlev(
+    vehicles: list[tuple[Decimal, int]],
+    params: YearParams,
+    n: int,
+) -> Decimal:
+    """Step B partial — ZLEV correction factor.
+
+    Args:
+        vehicles: list of (co2_emission, count) pairs
+        params: year parameters with zlev_threshold, zlev_weight_factor, zlev_max_reduction
+        n: total number of vehicles
+
+    Returns:
+        ZLEV as a fraction (e.g. 0.0393 for 3.93%)
+
+    Formula:
+        zlev_weight_i = max(0, 1 - co2_i * zlev_weight_factor / 50)
+        zlev_share = sum(count_i * zlev_weight_i) / n
+        zlev = max(0, min(zlev_max_reduction, zlev_share - zlev_threshold))
+    """
+    weighted_sum = sum(
+        Decimal(count) * max(
+            Decimal(0),
+            Decimal(1) - co2 * params.zlev_weight_factor / Decimal(50),
+        )
+        for co2, count in vehicles
+    )
+    zlev_share = weighted_sum / Decimal(n)
+    raw = zlev_share - params.zlev_threshold
+    return max(Decimal(0), min(params.zlev_max_reduction, raw))
+
+
+def calc_mco2(
+    corrected_co2_sum: Decimal,
+    zlev: Decimal,
+    red_st: Decimal,
+    n: int,
+) -> Decimal:
+    """Step B — fleet average CO2 (MCO2), rounded to 3 decimal places.
+
+    MCO2 = round((1 - zlev) * sum(corrected_co2_i) / n - RedST / n, 3)
+
+    Args:
+        corrected_co2_sum: sum of (co2_i - ei_reduction_i) for all vehicles
+        zlev: ZLEV correction factor from calc_zlev()
+        red_st: RedST synthetic fuel credit in g CO2/km (pool-level total)
+        n: number of vehicles
+    """
+    n_d = Decimal(n)
+    raw = (Decimal(1) - zlev) * corrected_co2_sum / n_d - red_st / n_d
+    return raw.quantize(Decimal("0.001"))
