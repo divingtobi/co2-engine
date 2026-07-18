@@ -7,11 +7,13 @@ This is a simplified view useful for market-wide analysis where the full BFE
 Steps A/B/C (with ZLEV correction) are not needed or desired.
 """
 
+from collections.abc import Iterable
 from decimal import Decimal
 
+from co2_engine.accumulator import FleetAccumulator
 from co2_engine.math import calc_fleet_target
 from co2_engine.params import YearParams
-from co2_engine.types import SimpleFleetResult, VehicleInput
+from co2_engine.types import SimpleFleetResult, VehicleInput, WeightedVehicleGroup
 
 
 class SimpleFleetCalculator:
@@ -58,3 +60,13 @@ class SimpleFleetCalculator:
             excess=excess,
             excess_total=excess_total,
         )
+
+    def calculate_weighted(self, groups: Iterable[WeightedVehicleGroup]) -> SimpleFleetResult:
+        """Weighted variant of :meth:`calculate` — identical results.
+
+        Accepts vehicle groups (e.g. pivot rows with counts) instead of one
+        ``VehicleInput`` per physical vehicle.
+        """
+        acc = FleetAccumulator(self._params)
+        acc.add(groups)
+        return acc.simple_result()

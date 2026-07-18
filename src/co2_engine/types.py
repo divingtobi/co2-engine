@@ -14,6 +14,26 @@ class VehicleInput:
 
 
 @dataclass(frozen=True)
+class WeightedVehicleGroup:
+    """A group of ``count`` identical vehicles — e.g. one pivot row of
+    aggregated registration statistics.
+
+    Feeding groups into ``FleetAccumulator`` (or ``calculate_weighted``)
+    yields results bit-for-bit identical to expanding the group into
+    ``count`` copies of a ``VehicleInput`` — Decimal × int is exact.
+    """
+
+    co2_emission: Decimal        # g/km
+    tatsaechliche_masse: int     # kg
+    count: int                   # number of identical vehicles (>= 0)
+    einsparungen_wltp: Decimal = Decimal(0)
+
+    def __post_init__(self) -> None:
+        if self.count < 0:
+            raise ValueError("count darf nicht negativ sein.")
+
+
+@dataclass(frozen=True)
 class BfeVehicleResult:
     """Per-vehicle BFE compliance result.
 

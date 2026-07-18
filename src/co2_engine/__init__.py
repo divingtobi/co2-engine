@@ -16,6 +16,7 @@ Usage::
     result = bfe.calculate_vehicle("PW", 2026, co2_emission=..., ...)
 """
 
+from co2_engine.accumulator import FleetAccumulator
 from co2_engine.params import YearParams
 from co2_engine.pool_calculator import Bfe2025PoolCalculator
 from co2_engine.registry import CalculatorPair, CalculatorRegistry
@@ -25,7 +26,13 @@ from co2_engine.service import (
     build_registry,
 )
 from co2_engine.simple_calculator import SimpleFleetCalculator
-from co2_engine.types import BfePoolResult, BfeVehicleResult, SimpleFleetResult, VehicleInput
+from co2_engine.types import (
+    BfePoolResult,
+    BfeVehicleResult,
+    SimpleFleetResult,
+    VehicleInput,
+    WeightedVehicleGroup,
+)
 from co2_engine.vehicle_calculator import Bfe2025VehicleCalculator
 
 __all__ = [
@@ -37,9 +44,11 @@ __all__ = [
     "CalculatorPair",
     "CalculatorRegistry",
     "FORMULA_CLASSES",
+    "FleetAccumulator",
     "SimpleFleetCalculator",
     "SimpleFleetResult",
     "VehicleInput",
+    "WeightedVehicleGroup",
     "YearParams",
     "build_registry",
 ]

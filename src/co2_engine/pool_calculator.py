@@ -1,7 +1,9 @@
 """BFE pool-level CO2 calculator — Steps A/B/C — for formula generation 2026."""
 
+from collections.abc import Iterable
 from decimal import Decimal
 
+from co2_engine.accumulator import FleetAccumulator
 from co2_engine.math import (
     calc_fleet_target,
     calc_mco2,
@@ -9,7 +11,7 @@ from co2_engine.math import (
     floor_2dp,
 )
 from co2_engine.params import YearParams
-from co2_engine.types import BfePoolResult, VehicleInput
+from co2_engine.types import BfePoolResult, VehicleInput, WeightedVehicleGroup
 
 
 class Bfe2025PoolCalculator:
@@ -59,3 +61,17 @@ class Bfe2025PoolCalculator:
             total_sanction=total_sanction,
             zlev_reduction=zlev,
         )
+
+    def calculate_weighted(
+        self,
+        groups: Iterable[WeightedVehicleGroup],
+        red_st: Decimal = Decimal(0),
+    ) -> BfePoolResult:
+        """Weighted variant of :meth:`calculate` — identical results.
+
+        Accepts vehicle groups (e.g. pivot rows with counts) instead of one
+        ``VehicleInput`` per physical vehicle.
+        """
+        acc = FleetAccumulator(self._params)
+        acc.add(groups)
+        return acc.bfe_result(red_st)

@@ -14,6 +14,8 @@ from co2_engine.math import (
     calc_individual_target,
     calc_mco2,
     calc_zlev,
+    calc_zlev_from_sum,
+    calc_zlev_vehicle_weight,
     floor_2dp,
 )
 from co2_engine.params import YearParams
@@ -146,6 +148,21 @@ def test_zlev_capped_at_max_reduction(pw_2026):
     vehicles = [(Decimal("0"), 100)]
     result = calc_zlev(vehicles, pw_2026, 100)
     assert result == Decimal("0.06")
+
+
+def test_calc_zlev_from_sum_matches_calc_zlev(pw_2026):
+    """The split helpers must reproduce calc_zlev exactly."""
+    vehicles = [
+        (Decimal("61"), 6),
+        (Decimal("220"), 20),
+        (Decimal("130"), 60),
+        (Decimal("0"), 26),
+        (Decimal("20"), 10),
+    ]
+    weighted_sum = sum(
+        Decimal(count) * calc_zlev_vehicle_weight(co2, pw_2026) for co2, count in vehicles
+    )
+    assert calc_zlev_from_sum(weighted_sum, pw_2026, 122) == calc_zlev(vehicles, pw_2026, 122)
 
 
 def test_zlev_lnf_pdf_example(lnf_2026):

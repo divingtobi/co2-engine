@@ -40,6 +40,30 @@ def calc_fleet_target(avg_weight: Decimal, params: YearParams) -> Decimal:
     return raw.quantize(Decimal("0.001"))
 
 
+def calc_zlev_vehicle_weight(co2: Decimal, params: YearParams) -> Decimal:
+    """Per-vehicle ZLEV weight: max(0, 1 - co2 * zlev_weight_factor / 50)."""
+    return max(
+        Decimal(0),
+        Decimal(1) - co2 * params.zlev_weight_factor / Decimal(50),
+    )
+
+
+def calc_zlev_from_sum(weighted_sum: Decimal, params: YearParams, n: int) -> Decimal:
+    """ZLEV correction factor from a precomputed weighted sum.
+
+    Args:
+        weighted_sum: sum of count_i * calc_zlev_vehicle_weight(co2_i)
+        params: year parameters with zlev_threshold, zlev_max_reduction
+        n: total number of vehicles
+
+    Returns:
+        ZLEV as a fraction (e.g. 0.0393 for 3.93%)
+    """
+    zlev_share = weighted_sum / Decimal(n)
+    raw = zlev_share - params.zlev_threshold
+    return max(Decimal(0), min(params.zlev_max_reduction, raw))
+
+
 def calc_zlev(
     vehicles: list[tuple[Decimal, int]],
     params: YearParams,
@@ -61,15 +85,9 @@ def calc_zlev(
         zlev = max(0, min(zlev_max_reduction, zlev_share - zlev_threshold))
     """
     weighted_sum = sum(
-        Decimal(count) * max(
-            Decimal(0),
-            Decimal(1) - co2 * params.zlev_weight_factor / Decimal(50),
-        )
-        for co2, count in vehicles
+        Decimal(count) * calc_zlev_vehicle_weight(co2, params) for co2, count in vehicles
     )
-    zlev_share = weighted_sum / Decimal(n)
-    raw = zlev_share - params.zlev_threshold
-    return max(Decimal(0), min(params.zlev_max_reduction, raw))
+    return calc_zlev_from_sum(weighted_sum, params, n)
 
 
 def calc_mco2(
