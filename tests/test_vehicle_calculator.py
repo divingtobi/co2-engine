@@ -82,3 +82,24 @@ def test_sanction_calculation(pw_2026):
     ))
     assert result.excess_emission == Decimal("6.40")
     assert result.bfe_sanction == Decimal("608.00")
+
+
+def test_lnf_above_mt2_sanction_uses_z_above():
+    # weight=2300 > mt2=2130 → z_above: target = 153.9 + 0.1064 * 170 = 171.988
+    # co2=200 → excess = 28.012 → floor 28.01 → sanction = 28.01 * 95 = 2660.95
+    lnf_2026 = YearParams(
+        vehicle_type="LNF", year=2026,
+        base_target=Decimal("153.9"), mt2=Decimal("2130"),
+        z_below=Decimal("0.0848"), z_above=Decimal("0.1064"),
+        zlev_threshold=Decimal("0.09"), zlev_weight_factor=Decimal("1.0"),
+        zlev_max_reduction=Decimal("0.06"), sanction_rate=Decimal("95"),
+    )
+    calc = Bfe2025VehicleCalculator(lnf_2026)
+    result = calc.calculate(VehicleInput(
+        co2_emission=Decimal("200"),
+        tatsaechliche_masse=2300,
+        einsparungen_wltp=Decimal("0"),
+    ))
+    assert result.target_emission == Decimal("171.9880")
+    assert result.excess_emission == Decimal("28.01")
+    assert result.bfe_sanction == Decimal("2660.95")
