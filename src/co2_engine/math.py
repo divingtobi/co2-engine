@@ -21,12 +21,16 @@ def floor_2dp(value: Decimal) -> Decimal:
 def calc_individual_target(weight: int, params: YearParams) -> Decimal:
     """BFE per-vehicle CO2 target.
 
-    target = base_target + z_below * (weight - mt2)
+    z = z_above if weight > mt2 else z_below
+    target = base_target + z * (weight - mt2)
 
-    PW uses z_below (the single slope). Result is not rounded — callers
-    may round if needed, but for excess calculation unrounded is correct.
+    Same slope selection as ``calc_fleet_target``, applied to the vehicle's
+    own mass. Only LNF has distinct slopes; PW stores the same value in both.
+    Result is not rounded — callers may round if needed, but for excess
+    calculation unrounded is correct.
     """
-    return params.base_target + params.z_below * (Decimal(weight) - params.mt2)
+    z = params.z_above if weight > params.mt2 else params.z_below
+    return params.base_target + z * (Decimal(weight) - params.mt2)
 
 
 def calc_fleet_target(avg_weight: Decimal, params: YearParams) -> Decimal:

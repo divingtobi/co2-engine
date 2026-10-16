@@ -90,6 +90,23 @@ def test_individual_target_pw_below_mt2(pw_2026):
     assert result == Decimal("100.4688")
 
 
+def test_individual_target_lnf_above_mt2_uses_z_above(lnf_2026):
+    # weight=2300 > mt2 → target = 153.9 + 0.1064 * (2300 - 2130) = 171.988
+    result = calc_individual_target(2300, lnf_2026)
+    assert result == Decimal("171.9880")
+
+
+def test_individual_target_lnf_at_mt2(lnf_2026):
+    result = calc_individual_target(2130, lnf_2026)
+    assert result == Decimal("153.9")
+
+
+def test_individual_target_lnf_below_mt2_uses_z_below(lnf_2026):
+    # weight=2000 ≤ mt2 → target = 153.9 + 0.0848 * (2000 - 2130) = 142.876
+    result = calc_individual_target(2000, lnf_2026)
+    assert result == Decimal("142.8760")
+
+
 # ── calc_fleet_target — PW ────────────────────────────────────────────────────
 
 def test_fleet_target_pw_pdf_example(pw_2026):
