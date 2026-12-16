@@ -83,6 +83,8 @@ FORMULA_CLASSES: dict[
     tuple[type[Bfe2025VehicleCalculator], type[Bfe2025PoolCalculator]],
 ] = {
     "2026": (Bfe2025VehicleCalculator, Bfe2025PoolCalculator),
+    # Same formula as 2026; only the excess rounding step differs (math.EXCESS_STEPS).
+    "2027": (Bfe2025VehicleCalculator, Bfe2025PoolCalculator),
 }
 
 

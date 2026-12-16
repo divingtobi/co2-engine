@@ -3,14 +3,41 @@
 All values are Decimal for exact decimal arithmetic.
 Rounding rules follow the BFE PDF specification:
   - fleet target and MCO2: round to 3 decimal places
-  - excess: floor to 2 decimal places (ROUND_DOWN)
+  - excess: round down (ROUND_DOWN) to the step of the formula generation —
+    0.01 g up to reference year 2026, 0.1 g from 2027
 
-Source: CO2-Verordnung Anhang 4a / BFE Berechnungsbeispiele 2026.
+Source: CO2-Verordnung Anhang 4a / BFE Berechnungsbeispiele 2026;
+AS 2026 760 (Art. 30 Abs. 2 Bst. a) for generation 2027.
 """
 
 from decimal import Decimal, ROUND_DOWN
 
 from co2_engine.params import YearParams
+
+
+# Excess rounding step per formula generation (Art. 30 Abs. 2 Bst. a; Art. 35
+# Abs. 2 applies it to single vehicles of small importers as well).
+EXCESS_STEPS: dict[str, Decimal] = {
+    "2025": Decimal("0.01"),
+    "2026": Decimal("0.01"),
+    "2027": Decimal("0.1"),
+}
+
+
+def floor_excess(value: Decimal, params: YearParams) -> Decimal:
+    """Round an excess down to the step of the params' formula generation.
+
+    Raises:
+        ValueError: if the generation has no known rounding step — a silent
+            default would produce a wrong sanction.
+    """
+    step = EXCESS_STEPS.get(params.formula_generation)
+    if step is None:
+        raise ValueError(
+            f"No excess rounding step for formula_generation "
+            f"{params.formula_generation!r}. Known: {sorted(EXCESS_STEPS)}"
+        )
+    return value.quantize(step, rounding=ROUND_DOWN)
 
 
 def floor_2dp(value: Decimal) -> Decimal:

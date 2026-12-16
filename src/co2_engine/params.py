@@ -25,4 +25,4 @@ class YearParams:
     zlev_weight_factor: Decimal  # 0.7 PW / 1.0 LNF
     zlev_max_reduction: Decimal  # 0.06 both
     sanction_rate: Decimal  # CHF per g/km per vehicle
-    formula_generation: str = "2026"  # Calculator class family — dispatched in service.py
+    formula_generation: str = "2026"  # Calculator family + excess rounding step

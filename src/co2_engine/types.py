@@ -42,7 +42,7 @@ class BfeVehicleResult:
     """
 
     target_emission: Decimal    # individual CO2 target g/km
-    excess_emission: Decimal    # max(0, corrected_co2 - target), floored to 2dp
+    excess_emission: Decimal    # max(0, corrected_co2 - target), rounded down per generation
     has_excess: bool
     bfe_sanction: Decimal       # excess * sanction_rate CHF
 

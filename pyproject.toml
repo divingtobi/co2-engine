@@ -1,6 +1,6 @@
 [project]
 name = "co2-engine"
-version = "1.1.1"
+version = "1.2.0"
 description = "BFE CO2 sanction calculation engine — pure Python, no I/O"
 requires-python = ">=3.12"
 dependencies = []

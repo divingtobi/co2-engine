@@ -22,7 +22,7 @@ from co2_engine.math import (
     calc_mco2,
     calc_zlev_from_sum,
     calc_zlev_vehicle_weight,
-    floor_2dp,
+    floor_excess,
 )
 from co2_engine.params import YearParams
 from co2_engine.types import BfePoolResult, SimpleFleetResult, WeightedVehicleGroup
@@ -108,7 +108,7 @@ class FleetAccumulator:
         zlev = calc_zlev_from_sum(self._zlev_weighted_sum, self._params, n)
         mco2 = calc_mco2(self._corrected_co2_sum, zlev, red_st, n)
 
-        excess = floor_2dp(max(Decimal(0), mco2 - target))
+        excess = floor_excess(max(Decimal(0), mco2 - target), self._params)
         sanction_per_vehicle = excess * self._params.sanction_rate
         total_sanction = sanction_per_vehicle * Decimal(n)
 
